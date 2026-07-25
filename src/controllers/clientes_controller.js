@@ -10,35 +10,95 @@ const getUsuarios = async (req, res) => {
     }
 };
 
+const getUsuariosById = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const [rows] = await pool.query(
+            'SELECT * FROM usuarios WHERE id_usuario = ?',
+            [id]
+        );
+
+        if (rows.length === 0) {
+            return res.status(404).json({
+                message: 'Usuario no encontrado'
+            });
+        }
+
+        res.json(rows[0]);
+
+    } catch (error) {
+        res.status(500).json({
+            error: error.message
+        });
+    }
+};
+
 const createUsuario = async (req, res) => {
     try {
-        const {
+
+        let {
             nombre,
             apellido,
-            correo,
+            email,
             telefono,
-            password
+            password,
+            rol = 'USUARIO',
+            estado = 'activo'
         } = req.body;
+
+        if (!nombre || !apellido || !email || !telefono || !password) {
+            return res.status(400).json({
+                message: "Todos los campos son obligatorios"
+            });
+        }
+
+        const rolesValidos = ['ADMIN', 'BARBERO', 'USUARIO'];
+
+        if (!rolesValidos.includes(rol)) {
+            return res.status(400).json({
+                message: "Rol inválido"
+            });
+        }
+
+        const estadosValidos = ['activo', 'inactivo'];
+
+        if (!estadosValidos.includes(estado)) {
+            return res.status(400).json({
+                message: "Estado inválido"
+            });
+        }
+
+        const [existe] = await pool.query(
+            "SELECT id_usuario FROM usuarios WHERE email = ?",
+            [email]
+        );
+
+        if (existe.length > 0) {
+            return res.status(400).json({
+                message: "El correo ya está registrado"
+            });
+        }
 
         const hashedPassword = await bcrypt.hash(password, 10);
 
         const [result] = await pool.query(
             `INSERT INTO usuarios
-            (nombre, apellido, correo, telefono, password, puntuacion_confiabilidad, estado)
+            (nombre, apellido, email, telefono, password, rol, estado)
             VALUES (?, ?, ?, ?, ?, ?, ?)`,
             [
                 nombre,
                 apellido,
-                correo,
+                email,
                 telefono,
                 hashedPassword,
-                0,
-                'activo'
+                rol,
+                estado
             ]
         );
 
         res.status(201).json({
-            message: 'Usuario creado',
+            message: "Usuario creado",
             id: result.insertId
         });
 
@@ -50,41 +110,69 @@ const createUsuario = async (req, res) => {
 };
 
 const updateUsuario = async (req, res) => {
+
     try {
+
         const { id } = req.params;
 
         const {
             nombre,
             apellido,
-            correo,
-            telefono
+            email,
+            telefono,
+            rol,
+            estado
         } = req.body;
+
+        const rolesValidos = ['ADMIN', 'BARBERO', 'USUARIO'];
+
+        if (!rolesValidos.includes(rol)) {
+            return res.status(400).json({
+                message: "Rol inválido"
+            });
+        }
+
+        const estadosValidos = ['activo', 'inactivo'];
+
+        if (!estadosValidos.includes(estado)) {
+            return res.status(400).json({
+                message: "Estado inválido"
+            });
+        }
 
         await pool.query(
             `UPDATE usuarios
-             SET nombre = ?,
-                 apellido = ?,
-                 correo = ?,
-                 telefono = ?
-             WHERE id_usuario = ?`,
+            SET
+                nombre = ?,
+                apellido = ?,
+                email = ?,
+                telefono = ?,
+                rol = ?,
+                estado = ?
+            WHERE id_usuario = ?`,
             [
                 nombre,
                 apellido,
-                correo,
+                email,
                 telefono,
+                rol,
+                estado,
                 id
             ]
         );
 
         res.json({
-            message: 'Usuario actualizado'
+            message: "Usuario actualizado"
         });
 
     } catch (error) {
+
         res.status(500).json({
             error: error.message
         });
+
     }
+
 };
 
 const cambiarPassword = async (req, res) => {
@@ -112,32 +200,84 @@ const cambiarPassword = async (req, res) => {
     }
 };
 
-const deleteUsuario = async (req, res) => {
+const cambiarRol = async (req, res) => {
+
     try {
+
         const { id } = req.params;
+        const { rol } = req.body;
+
+        const rolesValidos = ['ADMIN', 'BARBERO', 'USUARIO'];
+
+        if (!rolesValidos.includes(rol)) {
+            return res.status(400).json({
+                message: "Rol inválido"
+            });
+        }
 
         await pool.query(
             `UPDATE usuarios
-             SET estado = 'inactivo'
-             WHERE id_usuario = ?`,
-            [id]
+            SET rol = ?
+            WHERE id_usuario = ?`,
+            [rol, id]
         );
 
         res.json({
-            message: 'Usuario desactivado'
+            message: "Rol actualizado"
         });
 
     } catch (error) {
+
         res.status(500).json({
             error: error.message
         });
+
     }
+
+};
+
+const cambiarEstado = async (req, res) => {
+
+    try {
+
+        const { id } = req.params;
+        const { estado } = req.body;
+
+        const estadosValidos = ['activo', 'inactivo'];
+
+        if (!estadosValidos.includes(estado)) {
+            return res.status(400).json({
+                message: "Estado inválido"
+            });
+        }
+
+        await pool.query(
+            `UPDATE usuarios
+            SET estado = ?
+            WHERE id_usuario = ?`,
+            [estado, id]
+        );
+
+        res.json({
+            message: `Usuario ${estado}`
+        });
+
+    } catch (error) {
+
+        res.status(500).json({
+            error: error.message
+        });
+
+    }
+
 };
 
 module.exports = {
     getUsuarios,
+    getUsuariosById,
     createUsuario,
     updateUsuario,
     cambiarPassword,
-    deleteUsuario
+    cambiarRol,
+    cambiarEstado
 };

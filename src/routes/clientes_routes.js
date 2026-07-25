@@ -3,9 +3,13 @@ const router = express.Router();
 
 const {
     getUsuarios,
+    getUsuariosById,
     createUsuario,
     updateUsuario,
-    deleteUsuario
+    cambiarPassword,
+    cambiarRol,
+    cambiarEstado   
+    
 } = require('../controllers/clientes_controller');
 
 
@@ -13,9 +17,12 @@ const verifyToken = require('../middleware/verefyToken');
 
 
 router.get('/', getUsuarios);
+router.get("/:id", getUsuariosById);
 router.post('/', createUsuario);
 router.put('/:id',verifyToken, updateUsuario);
-router.delete('/:id',verifyToken, deleteUsuario);
+router.patch('/:id/password',verifyToken, cambiarPassword);
+router.patch('/:id/rol',verifyToken, cambiarRol);
+router.patch('/:id/estado',verifyToken, cambiarEstado);
 
 
 

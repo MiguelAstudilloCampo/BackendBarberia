@@ -5,13 +5,13 @@ const pool = require('../../config/db');
 const login = async (req, res) => {
     try {
 
-        const { correo, password } = req.body;
+        const { email, password } = req.body;
 
         const [rows] = await pool.query(
             `SELECT *
              FROM usuarios
-             WHERE correo = ?`,
-            [correo]
+             WHERE email = ?`,
+            [email]
         );
 
         if (rows.length === 0) {
@@ -36,7 +36,7 @@ const login = async (req, res) => {
         const token = jwt.sign(
             {
                 id: usuario.id_usuario,
-                correo: usuario.correo
+                email: usuario.email
             },
             process.env.JWT_SECRET,
             {
@@ -49,7 +49,7 @@ const login = async (req, res) => {
             usuario: {
                 id: usuario.id_usuario,
                 nombre: usuario.nombre,
-                correo: usuario.correo
+                email: usuario.email
             }
         });
 
